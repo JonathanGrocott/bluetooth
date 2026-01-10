@@ -1,0 +1,58 @@
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# IDEs
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+*.egg-info/
+.pytest_cache/
+*.pyc
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+
+# Environment variables (sensitive)
+.env
+*.env
+!.env.example
+
+# Data directories (large files - not for git)
+data/pdfs/
+data/processed/
+data/chroma/
+data/cache/*.json
+!data/cache/.gitkeep
+
+# Logs and runtime files
+*.log
+*.pid
+download.log
+download.pid
+download_watchdog.log
+watchdog_output.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Documents and test folders
+Documents/
+.github/skills/
+
+

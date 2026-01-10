@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""
+FastAPI server for Bluetooth RAG
+
+Provides endpoints to query the vector store and get AI responses.
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import List, Optional
+import os
+from pathlib import Path
+from openai import OpenAI
+from dotenv import load_dotenv
+
+from src.utils import SpecVectorStore
+
+# Load environment variables from .env file
+env_path = Path(__file__).parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
+
+app = FastAPI(title="Bluetooth RAG API")
+
+# Enable CORS for React frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Initialize
+vector_store = SpecVectorStore(persist_directory="data/chroma")
+
+# Initialize OpenAI client
+api_key = os.getenv("OPENAI_API_KEY")
+if not api_key:
+    print("❌ Error: OPENAI_API_KEY not found in environment")
+    print("   Please set it in the .env file")
+    raise ValueError("OPENAI_API_KEY is required")
+
+openai_client = OpenAI(api_key=api_key)
+
+
+class QueryRequest(BaseModel):
+    query: str
+    n_results: Optional[int] = 15
+    model: Optional[str] = "gpt-4o-mini"
+
+
+class QueryResponse(BaseModel):
+    answer: str
+    sources: List[dict]
+    query: str
+
+
+@app.get("/")
+def read_root():
+    """Health check"""
+    return {"status": "ok", "service": "Bluetooth RAG API"}
+
+
+@app.get("/stats")
+def get_stats():
+    """Get vector store statistics"""
+    stats = vector_store.get_stats()
+    return stats
+
+
+@app.post("/query", response_model=QueryResponse)
+async def query_rag(request: QueryRequest):
+    """
+    Query the RAG system
+    
+    1. Retrieve relevant chunks from ChromaDB
+    2. Build context from chunks
+    3. Send to OpenAI with prompt
+    4. Return answer with sources
+    """
+    try:
+        # Retrieve relevant chunks
+        results = vector_store.query(request.query, n_results=request.n_results)
+        
+        if not results['documents']:
+            raise HTTPException(status_code=404, detail="No relevant documents found")
+        
+        # Build context from retrieved chunks
+        context_parts = []
+        sources = []
+        
+        for doc, meta, dist in zip(
+            results['documents'],
+            results['metadatas'],
+            results['distances']
+        ):
+            context_parts.append(f"[{meta.get('spec_name')} - Page {meta.get('page_number')}]\n{doc}\n")
+            sources.append({
+                'spec_name': meta.get('spec_name'),
+                'page_number': meta.get('page_number'),
+                'section': meta.get('section_title'),
+                'distance': float(dist),
+                'content': doc[:200] + "..." if len(doc) > 200 else doc
+            })
+        
+        context = "\n---\n".join(context_parts)
+        
+        # Build prompt
+        prompt = f"""You are a Bluetooth specification expert. Answer the question based on the provided context from official Bluetooth specifications.
+
+Context from Bluetooth specifications:
+{context}
+
+Question: {request.query}
+
+Instructions:
+- Answer based on the provided context
+- Be specific and technical when appropriate
+- If the context doesn't contain enough information, say so
+- Cite which specification and page when possible
+
+Answer:"""
+        
+        # Query OpenAI
+        response = openai_client.chat.completions.create(
+            model=request.model,
+            messages=[
+                {"role": "system", "content": "You are a helpful Bluetooth specification expert."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.7,
+            max_tokens=1000
+        )
+        
+        answer = response.choices[0].message.content
+        
+        return QueryResponse(
+            answer=answer,
+            sources=sources,
+            query=request.query
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    
+    # Check for API key
+    if not os.getenv("OPENAI_API_KEY"):
+        print("⚠️  Warning: OPENAI_API_KEY not set")
+        print("   Set it with: export OPENAI_API_KEY='your-key'")
+    
+    print("Starting Bluetooth RAG API server...")
+    print("API docs: http://localhost:8000/docs")
+    
+    uvicorn.run(app, host="0.0.0.0", port=8000)

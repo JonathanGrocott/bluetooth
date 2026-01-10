@@ -1,0 +1,22 @@
+# Web Scraping
+crawl4ai
+aiohttp
+beautifulsoup4
+lxml
+
+# PDF Processing
+PyMuPDF
+
+# Vector Database & Embeddings
+chromadb
+
+# API Framework
+fastapi
+uvicorn[standard]
+
+# LLM Integration
+openai
+
+# Utilities
+python-dotenv
+tqdm
