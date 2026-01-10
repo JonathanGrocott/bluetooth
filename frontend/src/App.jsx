@@ -230,7 +230,7 @@ function App() {
                       </details>
                     )}
                     {msg.images && msg.images.length > 0 && (
-                      <details className="images" open>
+                      <details className="images">
                         <summary>
                           <span className="images-icon">🖼️</span>
                           DIAGRAMS & FIGURES ({msg.images.length})

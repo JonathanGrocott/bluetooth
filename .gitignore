@@ -35,6 +35,9 @@ frontend/build/
 
 # Data directories (large files - not for git)
 data/html/
+data/pdfs/
+data/processed/
+data/processed_html/
 data/processed_html_enhanced/
 data/chroma/
 data/cache/*.json

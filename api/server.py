@@ -96,7 +96,7 @@ async def query_rag(request: QueryRequest):
         # Build context from retrieved chunks
         context_parts = []
         sources = []
-        images = []
+        images_with_distance = []  # Track images with their chunk's distance for sorting
         
         for doc, meta, dist in zip(
             results['documents'],
@@ -119,18 +119,24 @@ async def query_rag(request: QueryRequest):
                 try:
                     chunk_images = json.loads(meta['images']) if isinstance(meta['images'], str) else meta['images']
                     for img in chunk_images:
-                        # Avoid duplicate images
-                        if not any(existing['url'] == img['url'] for existing in images):
-                            images.append({
+                        # Avoid duplicate images by URL
+                        if not any(existing['url'] == img['url'] for existing in images_with_distance):
+                            images_with_distance.append({
                                 'url': img['url'],
                                 'alt': img.get('alt', ''),
                                 'caption': img.get('caption', ''),
                                 'figure_number': img.get('figure_number'),
                                 'spec_name': meta.get('spec_name'),
-                                'section': meta.get('section')
+                                'section': meta.get('section'),
+                                'distance': float(dist)  # Track relevance
                             })
                 except (json.JSONDecodeError, TypeError):
                     pass  # Skip malformed image data
+        
+        # Sort images by chunk distance (most relevant first) and limit to 30
+        images_with_distance.sort(key=lambda x: x['distance'])
+        images = [{k: v for k, v in img.items() if k != 'distance'} 
+                  for img in images_with_distance[:30]]
         
         context = "\n---\n".join(context_parts)
         
