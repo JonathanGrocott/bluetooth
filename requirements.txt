@@ -4,9 +4,6 @@ aiohttp
 beautifulsoup4
 lxml
 
-# PDF Processing
-PyMuPDF
-
 # Vector Database & Embeddings
 chromadb
 

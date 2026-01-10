@@ -45,19 +45,21 @@ cp .env.example .env
 # Extract specification metadata (filters to latest versions only)
 python scripts/extract_specs.py
 
-# Download PDFs (start with 10-20, or remove --limit for all)
-python scripts/download_specs.py --limit 20
+# Download HTML specs (start with 5-10, with 2.5s delays)
+python scripts/download_html_specs.py --limit 10
 
-# Process PDFs into chunks
-python scripts/process_pdfs.py
+# Process HTML into semantic chunks with image extraction
+python scripts/process_html.py
 
 # Load into ChromaDB
-python scripts/load_vectorstore.py
+python scripts/load_vectorstore.py --input-dir data/processed_html_enhanced
 ```
 
 ### Run the Application
 
 ```bash
+# Activate env 
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 # Terminal 1: Start API server
 python3 api/server.py
 
@@ -70,10 +72,13 @@ Open http://localhost:3000 in your browser!
 ## 🎯 Features
 
 - **Natural Language Q&A**: Ask questions about Bluetooth specs in plain English
-- **Source Citations**: Every answer includes references to specific specs and page numbers
-- **Semantic Search**: ChromaDB vector database with 18K+ indexed chunks
+- **Source Citations**: Every answer includes references to specific specs and sections
+- **Visual Context**: Automatic extraction of diagrams, figures, and state machines
+- **Semantic Search**: ChromaDB vector database with 15K+ indexed chunks
+- **HTML Extraction**: Preserves document structure, tables, images, and hierarchy
 - **Smart Filtering**: Only latest versions, excludes withdrawn/deprecated specs
 - **Fast Responses**: OpenAI GPT-4 integration with sub-second search
+- **Respectful Scraping**: Built-in rate limiting (2.5s delays) to be gentle on Bluetooth SIG servers
 
 ## 📊 Example Queries
 
@@ -116,17 +121,17 @@ bluetooth/
 │   └── package.json
 ├── scripts/
 │   ├── extract_specs.py      # Scrape spec metadata from bluetooth.com
-│   ├── download_specs.py     # Download PDF files
-│   ├── process_pdfs.py       # Extract text and create chunks
+│   ├── download_html_specs.py # Download HTML specifications
+│   ├── process_html.py       # Process HTML into semantic chunks with images
 │   └── load_vectorstore.py   # Load chunks into ChromaDB
 ├── src/
 │   ├── crawlers/             # Web scraping utilities
-│   ├── processors/           # PDF processing and chunking
+│   ├── processors/           # HTML processing and chunking
 │   └── utils/                # ChromaDB wrapper
 └── data/
     ├── cache/                # Spec metadata (JSON)
-    ├── pdfs/                 # Downloaded PDFs (gitignored)
-    ├── processed/            # Text chunks (gitignored)
+    ├── html/                 # Downloaded HTML specs (gitignored)
+    ├── processed_html_enhanced/ # Processed chunks with images (gitignored)
     └── chroma/               # Vector database (gitignored)
 ```
 
@@ -144,13 +149,6 @@ bluetooth/
   ```
 
 ## 🛠️ Development
-
-### Customize Chunking
-
-Edit `scripts/process_pdfs.py`:
-```bash
-python scripts/process_pdfs.py --chunk-size 1000 --chunk-overlap 200
-```
 
 ### Change OpenAI Model
 

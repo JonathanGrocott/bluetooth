@@ -1,7 +1,7 @@
 """
-PDF processing and text extraction
+HTML processing and text extraction
 """
 
-from .pdf_processor import PDFProcessor
+from .html_processor import HTMLProcessor
 
-__all__ = ['PDFProcessor']
+__all__ = ['HTMLProcessor']

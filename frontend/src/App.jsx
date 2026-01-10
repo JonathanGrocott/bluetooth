@@ -50,6 +50,7 @@ function App() {
         type: 'assistant',
         content: response.data.answer,
         sources: response.data.sources,
+        images: response.data.images || [],
         timestamp: new Date()
       }
 
@@ -199,10 +200,21 @@ function App() {
                               <div className="source-header">
                                 <div className="source-title">
                                   <span className="source-number">#{i + 1}</span>
-                                  <strong>{source.spec_name}</strong>
+                                  {source.html_url ? (
+                                    <a 
+                                      href={source.html_url} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="source-link"
+                                    >
+                                      <strong>{source.spec_name}</strong>
+                                      <span className="external-icon">↗</span>
+                                    </a>
+                                  ) : (
+                                    <strong>{source.spec_name}</strong>
+                                  )}
                                 </div>
                                 <div className="source-meta">
-                                  <span className="source-page">p.{source.page_number}</span>
                                   <span className="source-relevance">
                                     {((1 - source.distance) * 100).toFixed(0)}%
                                   </span>
@@ -212,6 +224,41 @@ function App() {
                                 <div className="source-section">§ {source.section}</div>
                               )}
                               <div className="source-preview">{source.content}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                    {msg.images && msg.images.length > 0 && (
+                      <details className="images">
+                        <summary>
+                          <span className="images-icon">🖼️</span>
+                          DIAGRAMS & FIGURES ({msg.images.length})
+                        </summary>
+                        <div className="images-grid">
+                          {msg.images.map((image, i) => (
+                            <div key={i} className="image-item">
+                              <div className="image-wrapper">
+                                <img 
+                                  src={image.url} 
+                                  alt={image.alt || image.caption || 'Specification diagram'} 
+                                  loading="lazy"
+                                />
+                              </div>
+                              {(image.caption || image.alt) && (
+                                <div className="image-caption">
+                                  {image.figure_number && (
+                                    <span className="figure-number">Figure {image.figure_number}: </span>
+                                  )}
+                                  {image.caption || image.alt}
+                                </div>
+                              )}
+                              {image.spec_name && (
+                                <div className="image-source">
+                                  From: {image.spec_name}
+                                  {image.section && ` - ${image.section}`}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>

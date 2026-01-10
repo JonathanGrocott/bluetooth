@@ -17,6 +17,13 @@ from tqdm import tqdm
 
 
 def main():
+    import argparse
+    
+    parser = argparse.ArgumentParser(description='Load processed chunks into ChromaDB')
+    parser.add_argument('--input-dir', default='data/processed_html_enhanced',
+                       help='Directory containing processed chunk files (default: data/processed_html_enhanced)')
+    args = parser.parse_args()
+    
     print("=" * 60)
     print("Loading Chunks into ChromaDB")
     print("=" * 60)
@@ -39,7 +46,10 @@ def main():
     
     # Load all processed files
     print("\n2️⃣  Loading processed chunks...")
-    processed_dir = Path("data/processed")
+    
+    processed_dir = Path(args.input_dir)
+    print(f"   Using chunks from: {processed_dir}")
+    
     chunk_files = list(processed_dir.glob("*_chunks.json"))
     
     if not chunk_files:

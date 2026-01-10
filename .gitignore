@@ -34,9 +34,13 @@ frontend/build/
 !.env.example
 
 # Data directories (large files - not for git)
+data/html/
 data/pdfs/
 data/processed/
+data/processed_html/
+data/processed_html_enhanced/
 data/chroma/
+data/cache/*.md
 data/cache/*.json
 !data/cache/.gitkeep
 
@@ -54,5 +58,6 @@ yarn-error.log*
 # Documents and test folders
 Documents/
 .github/skills/
+docs/
 
 

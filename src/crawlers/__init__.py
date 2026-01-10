@@ -2,7 +2,7 @@
 Web crawlers for Bluetooth SIG specifications
 """
 
-from .spec_downloader import SpecificationDownloader
 from .spec_extractor import SpecificationExtractor
+from .html_downloader import HTMLSpecDownloader
 
-__all__ = ['SpecificationDownloader', 'SpecificationExtractor']
+__all__ = ['SpecificationExtractor', 'HTMLSpecDownloader']
