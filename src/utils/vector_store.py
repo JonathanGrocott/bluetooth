@@ -78,10 +78,13 @@ class SpecVectorStore:
                     'page_number': chunk.get('page_number') or 0,
                     'section_number': chunk.get('section_number') or '',
                     'section_title': chunk.get('section_title') or '',
-                    'char_count': chunk.get('char_count') or 0
+                    'section': chunk.get('section') or '',
+                    'html_url': chunk.get('html_url') or '',
+                    'char_count': chunk.get('char_count') or 0,
+                    'images': json.dumps(chunk.get('images', [])) if chunk.get('images') else '[]'
                 }
-                # Remove empty strings for cleaner metadata
-                metadata = {k: v for k, v in metadata.items() if v not in ('', None)}
+                # Remove empty strings for cleaner metadata (but keep empty arrays for images)
+                metadata = {k: v for k, v in metadata.items() if v not in ('', None) or k == 'images'}
                 metadatas.append(metadata)
                 
                 # Create unique ID

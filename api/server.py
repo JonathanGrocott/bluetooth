@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
 import os
+import json
 from pathlib import Path
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -58,6 +59,7 @@ class QueryRequest(BaseModel):
 class QueryResponse(BaseModel):
     answer: str
     sources: List[dict]
+    images: List[dict]
     query: str
 
 
@@ -94,28 +96,61 @@ async def query_rag(request: QueryRequest):
         # Build context from retrieved chunks
         context_parts = []
         sources = []
+        images = []
         
         for doc, meta, dist in zip(
             results['documents'],
             results['metadatas'],
             results['distances']
         ):
-            context_parts.append(f"[{meta.get('spec_name')} - Page {meta.get('page_number')}]\n{doc}\n")
+            # Use section info for context instead of page
+            context_ref = meta.get('section', 'Section')
+            context_parts.append(f"[{meta.get('spec_name')} - {context_ref}]\n{doc}\n")
             sources.append({
                 'spec_name': meta.get('spec_name'),
-                'page_number': meta.get('page_number'),
-                'section': meta.get('section_title'),
+                'html_url': meta.get('html_url'),
+                'section': meta.get('section'),
                 'distance': float(dist),
                 'content': doc[:200] + "..." if len(doc) > 200 else doc
             })
+            
+            # Collect images from chunks (images are JSON-encoded in metadata)
+            if meta.get('images'):
+                try:
+                    chunk_images = json.loads(meta['images']) if isinstance(meta['images'], str) else meta['images']
+                    for img in chunk_images:
+                        # Avoid duplicate images
+                        if not any(existing['url'] == img['url'] for existing in images):
+                            images.append({
+                                'url': img['url'],
+                                'alt': img.get('alt', ''),
+                                'caption': img.get('caption', ''),
+                                'figure_number': img.get('figure_number'),
+                                'spec_name': meta.get('spec_name'),
+                                'section': meta.get('section')
+                            })
+                except (json.JSONDecodeError, TypeError):
+                    pass  # Skip malformed image data
         
         context = "\n---\n".join(context_parts)
+        
+        # Enhance prompt to mention images if available
+        image_context = ""
+        if images:
+            image_context = "\n\nRelevant diagrams and figures:\n"
+            for img in images[:5]:  # Limit to 5 most relevant
+                caption = img.get('caption') or img.get('alt') or 'Diagram'
+                if img.get('figure_number'):
+                    image_context += f"- Figure {img['figure_number']}: {caption}\n"
+                else:
+                    image_context += f"- {caption}\n"
+            image_context += "\nMention these diagrams in your answer when relevant.\n"
         
         # Build prompt
         prompt = f"""You are a Bluetooth specification expert. Answer the question based on the provided context from official Bluetooth specifications.
 
 Context from Bluetooth specifications:
-{context}
+{context}{image_context}
 
 Question: {request.query}
 
@@ -123,7 +158,8 @@ Instructions:
 - Answer based on the provided context
 - Be specific and technical when appropriate
 - If the context doesn't contain enough information, say so
-- Cite which specification and page when possible
+- Cite which specification and section when possible
+- Mention relevant diagrams/figures when they help explain the answer
 
 Answer:"""
         
@@ -143,6 +179,7 @@ Answer:"""
         return QueryResponse(
             answer=answer,
             sources=sources,
+            images=images,
             query=request.query
         )
         
