@@ -58,6 +58,8 @@ python scripts/load_vectorstore.py --input-dir data/processed_html_enhanced
 ### Run the Application
 
 ```bash
+# Activate env 
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 # Terminal 1: Start API server
 python3 api/server.py
 

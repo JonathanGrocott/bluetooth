@@ -40,6 +40,7 @@ data/processed/
 data/processed_html/
 data/processed_html_enhanced/
 data/chroma/
+data/cache/*.md
 data/cache/*.json
 !data/cache/.gitkeep
 
