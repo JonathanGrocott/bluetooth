@@ -9,7 +9,9 @@ function App() {
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const [stats, setStats] = useState(null)
+  const [activeTab, setActiveTab] = useState('chat')
   const messagesEndRef = useRef(null)
+  const inputRef = useRef(null)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -20,17 +22,19 @@ function App() {
   }, [messages])
 
   useEffect(() => {
-    // Load stats on mount
-    axios.get(`${API_URL}/stats`)
-      .then(res => setStats(res.data))
-      .catch(err => console.error('Failed to load stats:', err))
+    // Load stats on mount with staggered animation
+    setTimeout(() => {
+      axios.get(`${API_URL}/stats`)
+        .then(res => setStats(res.data))
+        .catch(err => console.error('Failed to load stats:', err))
+    }, 300)
   }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!query.trim() || loading) return
 
-    const userMessage = { type: 'user', content: query }
+    const userMessage = { type: 'user', content: query, timestamp: new Date() }
     setMessages(prev => [...prev, userMessage])
     setQuery('')
     setLoading(true)
@@ -45,97 +49,194 @@ function App() {
       const assistantMessage = {
         type: 'assistant',
         content: response.data.answer,
-        sources: response.data.sources
+        sources: response.data.sources,
+        timestamp: new Date()
       }
 
       setMessages(prev => [...prev, assistantMessage])
     } catch (error) {
       const errorMessage = {
         type: 'error',
-        content: error.response?.data?.detail || 'Failed to get response. Is the API server running?'
+        content: error.response?.data?.detail || 'Failed to get response. Is the API server running?',
+        timestamp: new Date()
       }
       setMessages(prev => [...prev, errorMessage])
     } finally {
       setLoading(false)
+      inputRef.current?.focus()
     }
   }
 
+  const handleExampleClick = (question) => {
+    setQuery(question)
+    inputRef.current?.focus()
+  }
+
+  const clearChat = () => {
+    setMessages([])
+  }
+
   const exampleQuestions = [
-    "How does Bluetooth pairing work?",
-    "What are the security features in Bluetooth?",
-    "Explain the Audio/Video Remote Control Profile",
-    "What is the maximum data rate for Bluetooth?"
+    { q: "How does the Heart Rate Service measure heart rate?", icon: "❤️" },
+    { q: "What is GATT in the Core Specification?", icon: "📖" },
+    { q: "Explain the Battery Service characteristics", icon: "🔋" },
+    { q: "How does Bluetooth Mesh networking work?", icon: "🕸️" },
+    { q: "What security features are in the Core Specification?", icon: "🔒" },
+    { q: "Describe the Advanced Audio Distribution Profile", icon: "🎵" }
   ]
 
   return (
     <div className="app">
+      <div className="scan-line"></div>
+      <div className="grid-overlay"></div>
+      
       <header className="header">
-        <h1>🔵 Bluetooth Specification RAG</h1>
-        {stats && (
-          <div className="stats">
-            <span>{stats.total_chunks?.toLocaleString()} chunks indexed</span>
+        <div className="header-content">
+          <div className="brand">
+            <div className="brand-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L17 7H14V17H17L12 22L7 17H10V7H7L12 2Z"/>
+              </svg>
+            </div>
+            <div className="brand-text">
+              <h1>BLUETOOTH/SPEC</h1>
+              <span className="tagline">RAG QUERY SYSTEM v1.0</span>
+            </div>
           </div>
-        )}
+          
+          <div className="header-controls">
+            {stats && (
+              <div className="stats-panel">
+                <div className="stat-item">
+                  <span className="stat-label">INDEXED</span>
+                  <span className="stat-value">{stats.total_chunks?.toLocaleString()}</span>
+                </div>
+                <div className="stat-item">
+                  <span className="stat-label">STATUS</span>
+                  <span className="stat-value online">ONLINE</span>
+                </div>
+              </div>
+            )}
+            {messages.length > 0 && (
+              <button onClick={clearChat} className="clear-btn" title="Clear conversation">
+                <span>⟲</span> RESET
+              </button>
+            )}
+          </div>
+        </div>
       </header>
 
       <main className="main">
         <div className="chat-container">
           <div className="messages">
-            {messages.length === 0 && (
+            {messages.length === 0 ? (
               <div className="welcome">
-                <h2>Ask about Bluetooth specifications</h2>
-                <p>Try one of these questions:</p>
-                <div className="examples">
-                  {exampleQuestions.map((q, i) => (
+                <div className="welcome-header">
+                  <h2>QUERY INTERFACE</h2>
+                  <p className="welcome-subtitle">
+                    Access official Bluetooth SIG specifications through natural language processing.
+                    Powered by GPT-4 + ChromaDB vector search.
+                  </p>
+                </div>
+                
+                <div className="examples-grid">
+                  <div className="examples-label">QUICK START QUERIES:</div>
+                  {exampleQuestions.map((item, i) => (
                     <button
                       key={i}
-                      className="example-btn"
-                      onClick={() => setQuery(q)}
+                      className="example-card"
+                      onClick={() => handleExampleClick(item.q)}
+                      style={{ animationDelay: `${i * 0.05}s` }}
                     >
-                      {q}
+                      <span className="example-icon">{item.icon}</span>
+                      <span className="example-text">{item.q}</span>
+                      <span className="example-arrow">→</span>
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
 
-            {messages.map((msg, idx) => (
-              <div key={idx} className={`message ${msg.type}`}>
-                <div className="message-content">
-                  {msg.content}
+                <div className="welcome-footer">
+                  <div className="tech-specs">
+                    <span>◆ 119 specifications indexed</span>
+                    <span>◆ Vector embedding search</span>
+                    <span>◆ Source attribution</span>
+                  </div>
                 </div>
-                {msg.sources && (
-                  <details className="sources">
-                    <summary>📚 Sources ({msg.sources.length})</summary>
-                    <div className="sources-list">
-                      {msg.sources.map((source, i) => (
-                        <div key={i} className="source-item">
-                          <div className="source-header">
-                            <strong>{source.spec_name}</strong>
-                            <span className="source-page">Page {source.page_number}</span>
-                          </div>
-                          {source.section && (
-                            <div className="source-section">{source.section}</div>
-                          )}
-                          <div className="source-preview">{source.content}</div>
-                          <div className="source-distance">
-                            Relevance: {(1 - source.distance).toFixed(3)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                )}
               </div>
-            ))}
+            ) : (
+              <>
+                {messages.map((msg, idx) => (
+                  <div 
+                    key={idx} 
+                    className={`message ${msg.type}`}
+                    style={{ animationDelay: `${idx * 0.02}s` }}
+                  >
+                    <div className="message-meta">
+                      <span className="message-label">
+                        {msg.type === 'user' ? 'QUERY' : msg.type === 'error' ? 'ERROR' : 'RESPONSE'}
+                      </span>
+                      <span className="message-time">
+                        {msg.timestamp?.toLocaleTimeString('en-US', { 
+                          hour: '2-digit', 
+                          minute: '2-digit',
+                          second: '2-digit',
+                          hour12: false 
+                        })}
+                      </span>
+                    </div>
+                    <div className="message-content">
+                      {msg.content}
+                    </div>
+                    {msg.sources && msg.sources.length > 0 && (
+                      <details className="sources">
+                        <summary>
+                          <span className="sources-icon">◆</span>
+                          SOURCE CITATIONS ({msg.sources.length})
+                        </summary>
+                        <div className="sources-list">
+                          {msg.sources.map((source, i) => (
+                            <div key={i} className="source-item">
+                              <div className="source-header">
+                                <div className="source-title">
+                                  <span className="source-number">#{i + 1}</span>
+                                  <strong>{source.spec_name}</strong>
+                                </div>
+                                <div className="source-meta">
+                                  <span className="source-page">p.{source.page_number}</span>
+                                  <span className="source-relevance">
+                                    {((1 - source.distance) * 100).toFixed(0)}%
+                                  </span>
+                                </div>
+                              </div>
+                              {source.section && (
+                                <div className="source-section">§ {source.section}</div>
+                              )}
+                              <div className="source-preview">{source.content}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </>
+            )}
 
             {loading && (
               <div className="message assistant loading">
+                <div className="message-meta">
+                  <span className="message-label">PROCESSING</span>
+                </div>
                 <div className="message-content">
-                  <div className="typing-indicator">
-                    <span></span>
-                    <span></span>
-                    <span></span>
+                  <div className="loading-indicator">
+                    <div className="loading-bars">
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                    <span className="loading-text">Searching vector database...</span>
                   </div>
                 </div>
               </div>
@@ -145,20 +246,40 @@ function App() {
           </div>
 
           <form onSubmit={handleSubmit} className="input-form">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ask a question about Bluetooth specifications..."
-              disabled={loading}
-              className="input"
-            />
-            <button type="submit" disabled={loading || !query.trim()} className="submit-btn">
-              {loading ? '⏳' : '📤'}
-            </button>
+            <div className="input-wrapper">
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Enter query..."
+                disabled={loading}
+                className="input"
+                autoFocus
+              />
+              <button 
+                type="submit" 
+                disabled={loading || !query.trim()} 
+                className="submit-btn"
+                title="Submit query"
+              >
+                <span className="submit-icon">▶</span>
+              </button>
+            </div>
+            <div className="input-hint">
+              Press <kbd>Enter</kbd> to submit · <kbd>Esc</kbd> to clear
+            </div>
           </form>
         </div>
       </main>
+
+      <footer className="footer">
+        <span>BLUETOOTH RAG SYSTEM</span>
+        <span>◆</span>
+        <span>POWERED BY CHROMADB + OPENAI GPT-4</span>
+        <span>◆</span>
+        <span>2026</span>
+      </footer>
     </div>
   )
 }
