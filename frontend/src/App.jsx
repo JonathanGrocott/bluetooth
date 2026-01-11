@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from 'react'
 import axios from 'axios'
 import './App.css'
 
-const API_URL = 'http://localhost:8000'
+const API_BASE = (import.meta.env.VITE_API_URL?.replace(/\/$/, '')) || ''
+const apiUrl = (path) => `${API_BASE}${path}`
 
 function App() {
   const [query, setQuery] = useState('')
@@ -24,7 +25,7 @@ function App() {
   useEffect(() => {
     // Load stats on mount with staggered animation
     setTimeout(() => {
-      axios.get(`${API_URL}/stats`)
+      axios.get(apiUrl('/stats'))
         .then(res => setStats(res.data))
         .catch(err => console.error('Failed to load stats:', err))
     }, 300)
@@ -40,7 +41,7 @@ function App() {
     setLoading(true)
 
     try {
-      const response = await axios.post(`${API_URL}/query`, {
+      const response = await axios.post(apiUrl('/query'), {
         query: query,
         n_results: 15,
         model: 'gpt-4o-mini'

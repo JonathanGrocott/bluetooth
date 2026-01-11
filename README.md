@@ -162,6 +162,35 @@ model: 'gpt-4o-mini'  // or 'gpt-4', 'gpt-4-turbo'
 Edit `frontend/src/App.jsx`:
 ```javascript
 n_results: 5  // Number of chunks to retrieve
+```
+
+## 🚀 Deployment
+
+### Google Cloud Run
+
+The project includes Docker support for easy deployment to Google Cloud Run:
+
+```bash
+# Build and deploy
+./deploy-cloud-run.sh
+```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for complete deployment instructions including:
+- Local Docker testing
+- Google Cloud Run setup
+- Secret Manager configuration
+- Custom domains
+- Monitoring and logs
+
+### Other Platforms
+
+The Dockerfile works with any container platform:
+- Railway, Render, Fly.io
+- AWS App Runner, Azure Container Apps
+- DigitalOcean App Platform
+
+## 📄 License
+
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 Educational proof-of-concept for querying publicly available Bluetooth specifications.
@@ -175,6 +204,7 @@ Educational proof-of-concept for querying publicly available Bluetooth specifica
 ## 🤝 Contributing
 
 Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
 
 - Bluetooth SIG for public specifications
 - ChromaDB for vector storage

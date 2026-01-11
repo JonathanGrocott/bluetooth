@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List, Optional
 import os
@@ -31,11 +33,17 @@ app = FastAPI(title="Bluetooth RAG API")
 # Enable CORS for React frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_origins=["http://localhost:3000", "http://localhost:5173", "*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve static files from React build (for production)
+frontend_dist = Path(__file__).parent.parent / "frontend" / "dist"
+if frontend_dist.exists():
+    app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
+
 
 # Initialize
 vector_store = SpecVectorStore(persist_directory="data/chroma")
@@ -63,9 +71,9 @@ class QueryResponse(BaseModel):
     query: str
 
 
-@app.get("/")
-def read_root():
-    """Health check"""
+@app.get("/health")
+def health_check():
+    """Health check endpoint"""
     return {"status": "ok", "service": "Bluetooth RAG API"}
 
 
@@ -193,6 +201,23 @@ Answer:"""
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/{full_path:path}")
+async def serve_frontend(full_path: str):
+    """Serve React frontend for all non-API routes."""
+    frontend_dist = Path(__file__).parent.parent / "frontend" / "dist"
+    
+    # Check if frontend build exists
+    if not frontend_dist.exists():
+        return {"message": "Frontend not built. Run 'cd frontend && npm run build'"}
+    
+    # Serve index.html for all routes (SPA routing)
+    index_file = frontend_dist / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    
+    raise HTTPException(status_code=404, detail="Frontend not found")
+
+
 if __name__ == "__main__":
     import uvicorn
     
@@ -201,7 +226,10 @@ if __name__ == "__main__":
         print("⚠️  Warning: OPENAI_API_KEY not set")
         print("   Set it with: export OPENAI_API_KEY='your-key'")
     
-    print("Starting Bluetooth RAG API server...")
-    print("API docs: http://localhost:8000/docs")
+    # Get port from environment (for Cloud Run compatibility)
+    port = int(os.getenv("PORT", 8000))
     
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print("Starting Bluetooth RAG API server...")
+    print(f"API docs: http://localhost:{port}/docs")
+    
+    uvicorn.run(app, host="0.0.0.0", port=port)
